@@ -1,0 +1,18 @@
+# Python virtual environment
+.venv/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+
+# Sensitive environment configuration
+.env
+.env.*
+!.env.example
+
+# Testing artifacts
+.pytest_cache/
+
+# Private keys
+*.pem
+*.key
