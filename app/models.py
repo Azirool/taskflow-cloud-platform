@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 TaskStatus = Literal["pending", "in_progress", "completed"]
 
@@ -23,4 +23,6 @@ class TaskUpdate(BaseModel):
 	status: TaskStatus | None = None
 
 class Task(TaskCreate):
+	model_config = ConfigDict(from_attributes=True)
+
 	id: int

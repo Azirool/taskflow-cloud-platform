@@ -1,48 +1,66 @@
-from itertools import count
 
-from app.models import Task, TaskCreate, TaskReplace,TaskUpdate
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-tasks: dict[int, Task] = {}
-task_ids = count(1)
+from app.db_models import TaskRecord
+from app.models import TaskCreate, TaskReplace, TaskUpdate
 
-def list_tasks() -> list[Task]:
-	return list(tasks.values())
 
-def get_task(task_id: int) -> Task | None:
-	return tasks.get(task_id)
+def list_tasks(db: Session) -> list[TaskRecord]:
+    statement = select(TaskRecord).order_by(TaskRecord.id)
+    return list(db.scalars(statement).all())
 
-def create_task(data: TaskCreate)  -> Task:
-	task_id = next(task_ids)
 
-	task =Task(
-		id=task_id,
-		**data.model_dump()
-	)
+def get_task(db: Session, task_id: int) -> TaskRecord | None:
+    return db.get(TaskRecord, task_id)
 
-	tasks[task_id] = task
-	return task
 
-def replace_task(task_id: int, data: TaskReplace) -> Task:
-	task = Task(
-		id=task_id,
-		**data.model_dump()
-	)
+def create_task(db: Session, data: TaskCreate) -> TaskRecord:
+    task = TaskRecord(**data.model_dump())
 
-	tasks[task_id] = task
-	return task
+    db.add(task)
+    db.commit()
+    db.refresh(task)
 
-def update_task(task_id: int, data: TaskUpdate) -> Task:
-	existing_task = tasks[task_id]
+    return task
 
-	changes = data.model_dump(
-		exclude_unset=True,
-		exclude_none=True
-	)
 
-	updated_task = existing_task.model_copy(update=changes)
+def replace_task(
+    db: Session,
+    task: TaskRecord,
+    data: TaskReplace,
+) -> TaskRecord:
 
-	tasks[task_id] = updated_task
-	return updated_task
+    for field, value in data.model_dump().items():
+        setattr(task, field, value)
 
-def delete_task(task_id:int) -> None:
-	del tasks[task_id]
+    db.commit()
+    db.refresh(task)
+
+    return task
+
+
+def update_task(
+    db: Session,
+    task: TaskRecord,
+    data: TaskUpdate,
+) -> TaskRecord:
+
+    changes = data.model_dump(
+        exclude_unset=True,
+        exclude_none=True,
+    )
+
+    for field, value in changes.items():
+        setattr(task, field, value)
+
+    db.commit()
+    db.refresh(task)
+
+    return task
+
+
+def delete_task(db: Session, task: TaskRecord) -> None:
+    db.delete(task)
+    db.commit()
+

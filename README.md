@@ -1,63 +1,184 @@
 # TaskFlow Cloud Platform
 
+A production-style Cloud and DevOps portfolio project demonstrating application development, infrastructure management, automation, security and operational reliability.
+
+## Current Release
+
+**Version:** v0.2.0
+
+**Release:** PostgreSQL Integration and Persistent Data Storage
+
 ## Project Overview
 
-TaskFlow Cloud Platform is a hands-on Cloud and DevOps engineering project demonstrating the development, deployment, automation, security and operation of a task management application.
+TaskFlow provides a REST API for managing tasks. The project is progressively evolving into a cloud-hosted platform with automated deployment, infrastructure as code, monitoring and operational recovery capabilities.
 
-The project progressively implements production-style engineering practices within a cost-controlled AWS development environment.
+## Current Features
 
-## Current Release — v0.1.0
-
-### Implemented Features
-
-- REST API using Python and FastAPI.
-- Task creation, retrieval, replacement, partial updates and deletion.
-- Request validation and HTTP error handling.
-- Application health endpoint.
-- Interactive API documentation using Swagger UI.
-- Secure remote access using SSH local port forwarding.
-- Linux system health monitoring script.
-- Application troubleshooting and recovery procedures.
+- REST API for task management
+- Create, read, update and delete operations
+- Request and response validation
+- Persistent PostgreSQL database storage
+- SQLAlchemy ORM integration
+- Database connection pooling
+- Request-scoped database sessions
+- Environment-based application configuration
+- Application health endpoint
+- Database connectivity testing
+- Secure development access through SSH tunnelling
+- Automated Linux system health checks
 
 ## Technology Stack
 
 | Technology | Purpose |
 |---|---|
+| Ubuntu Linux | Development server operating system |
 | AWS EC2 | Cloud computing environment |
-| Ubuntu 24.04 LTS | Linux operating system |
-| Python | Backend development |
+| Python | Backend application development |
 | FastAPI | REST API framework |
-| Uvicorn | Application server |
-| Bash | System administration and automation |
-| SSH | Secure remote access |
+| Pydantic | Data validation |
+| PostgreSQL | Persistent relational database |
+| SQLAlchemy | Database toolkit and ORM |
+| Psycopg | PostgreSQL database driver |
+| Bash | Operational automation |
 | Git and GitHub | Version control |
 
-## Current Architecture
+## Application Architecture
 
-Windows Workstation → SSH Tunnel → AWS EC2 → Uvicorn → FastAPI → In-Memory Storage
+```text
+Client
+  |
+  | HTTP request
+  v
+FastAPI
+  |
+  v
+Application Services
+  |
+  v
+SQLAlchemy ORM
+  |
+  v
+SQLAlchemy Engine / Psycopg
+  |
+  v
+PostgreSQL Database
+  |
+  v
+Persistent Disk Storage
+```
 
-The application listens on the EC2 loopback interface. Remote development access is provided through SSH port forwarding without requiring public exposure of application port 8000.
+The API and database run on the same EC2 development instance. Both services use loopback network interfaces and are not intended to be directly exposed to the public internet.
 
-## Running the Application
+## Project Structure
 
-Create and activate the Python virtual environment:
+```text
+taskflow-cloud-platform/
+├── app/
+│   ├── __init__.py
+│   ├── main.py
+│   ├── models.py
+│   ├── services.py
+│   ├── database.py
+│   └── db_models.py
+├── db/
+│   └── 001_create_tasks.sql
+├── docs/
+├── scripts/
+│   ├── system-health-check.sh
+│   └── check_database.py
+├── .env.example
+├── .gitignore
+├── requirements.txt
+└── README.md
+```
+
+## Development Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Azirool/taskflow-cloud-platform.git
+cd taskflow-cloud-platform
+```
+
+### 2. Prepare the Python environment
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-Start the application:
+### 3. Install PostgreSQL
+
+On Ubuntu:
 
 ```bash
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+sudo apt update
+sudo apt install postgresql postgresql-contrib -y
 ```
 
-Verify application health:
+### 4. Configure the database
+
+For a new development environment:
+
+```bash
+sudo -u postgres psql
+```
+
+Execute:
+
+```sql
+CREATE ROLE taskflow_user WITH LOGIN;
+\password taskflow_user
+CREATE DATABASE taskflow_db OWNER taskflow_user;
+\q
+```
+
+Use a strong, unique database password.
+
+Initialize the empty database:
+
+```bash
+psql -h 127.0.0.1 -p 5432 \
+  -U taskflow_user \
+  -d taskflow_db \
+  -W \
+  -v ON_ERROR_STOP=1 \
+  -f db/001_create_tasks.sql
+```
+
+### 5. Configure environment variables
+
+```bash
+cp .env.example .env
+chmod 600 .env
+nano .env
+```
+
+Update the configuration with the correct database credentials.
+
+Never commit the actual `.env` file to version control.
+
+### 6. Verify database connectivity
+
+```bash
+python -m scripts.check_database
+```
+
+### 7. Start the application
+
+```bash
+python -m uvicorn app.main:app \
+  --host 127.0.0.1 \
+  --port 8000
+```
+
+### 8. Verify application availability
 
 ```bash
 curl -i http://127.0.0.1:8000/health
+curl -i http://127.0.0.1:8000/tasks
 ```
 
 ## API Endpoints
@@ -65,27 +186,61 @@ curl -i http://127.0.0.1:8000/health
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | / | Application information |
-| GET | /health | Application health |
-| GET | /tasks | List tasks |
-| GET | /tasks/{task_id} | Retrieve a task |
+| GET | /health | Application liveness |
+| GET | /tasks | Retrieve all tasks |
+| GET | /tasks/{task_id} | Retrieve a specific task |
 | POST | /tasks | Create a task |
-| PUT | /tasks/{task_id} | Replace a task |
+| PUT | /tasks/{task_id} | Replace task information |
 | PATCH | /tasks/{task_id} | Partially update a task |
 | DELETE | /tasks/{task_id} | Delete a task |
 
-## Known Limitations
+Interactive API documentation is available at `/docs`.
 
-- Task records are stored in application memory.
-- Application restarts result in loss of task records.
-- Application recovery currently requires manual intervention.
-- Application-level authentication is not yet implemented.
-- This release is intended for private development use, not production workloads.
+## Security Considerations
+
+- Database credentials are configured outside application source code.
+- Actual environment configuration is excluded from version control.
+- Database and API services use loopback network interfaces.
+- Development access is provided through SSH tunnelling.
+- SQLAlchemy manages database query parameterisation.
+- Application input is validated using Pydantic.
+- Database constraints provide an additional data integrity layer.
+
+## Release Validation
+
+Manual acceptance testing for v0.2.0 covers:
+
+- Database connectivity
+- All CRUD operations
+- Direct database verification
+- Application restart and recovery
+- Data persistence across application restarts
+- Invalid input rejection
+- Missing resource handling
+
+## Current Limitations
+
+- Single-instance development architecture
+- Manual application startup and recovery
+- No application authentication or authorization
+- No automated database backups
+- No automated database migration framework
+- Health endpoint verifies application liveness only
+- Development database role owns the database
+- No automated CI/CD pipeline yet
+- No comprehensive automated test suite
+
+This release is a development milestone and is not intended for public production workloads.
 
 ## Planned Improvements
 
-- PostgreSQL database integration.
-- Automated application testing.
-- Docker containerisation.
-- CI/CD pipelines.
-- Infrastructure as Code using Terraform.
-- Monitoring, alerting and recovery automation.
+- Automated application testing
+- Docker containerization
+- Docker Compose orchestration
+- Reverse proxy configuration
+- Cloud deployment automation
+- CI/CD pipelines
+- Infrastructure as code
+- Monitoring and alerting
+- Database backup and recovery
+- Security hardening
