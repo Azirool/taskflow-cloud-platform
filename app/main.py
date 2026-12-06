@@ -16,7 +16,7 @@ from app import services
 app = FastAPI(
     title="TaskFlow API",
     description="Task management backend service",
-    version="0.2.0",
+    version="0.3.0",
 )
 
 
@@ -24,7 +24,7 @@ app = FastAPI(
 def root():
     return {
         "service": "TaskFlow API",
-        "version": "0.2.0",
+        "version": "0.3.0",
     }
 
 

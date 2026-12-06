@@ -4,7 +4,7 @@ A production-style Cloud and DevOps portfolio project demonstrating application 
 
 ## Current Release
 
-**Version:** v0.2.0
+**Version:** v0.3.0
 
 **Release:** PostgreSQL Integration and Persistent Data Storage
 
@@ -244,3 +244,46 @@ This release is a development milestone and is not intended for public productio
 - Monitoring and alerting
 - Database backup and recovery
 - Security hardening
+
+## Automated Testing
+
+TaskFlow includes an automated testing framework built with Pytest and FastAPI TestClient.
+
+### Testing Capabilities
+
+- Unit testing
+- REST API integration testing
+- Input validation testing
+- PostgreSQL persistence verification
+- Database constraint testing
+- Isolated test database
+- Automatic test data cleanup
+- Regression detection
+
+### Test Results
+
+25 automated tests passed in the v0.3.0 release verification.
+
+### Run Tests
+
+Install development dependencies:
+
+```bash
+python -m pip install -r requirements-dev.txt
+```
+
+Configure the dedicated PostgreSQL test database using `.env.test.example` and apply `db/001_create_tasks.sql` to the test database.
+
+Execute:
+
+```bash
+python -m pytest tests/ -v
+```
+
+For a concise test summary:
+
+```bash
+python -m pytest tests/ -q
+```
+
+See [Automated Testing Documentation](docs/dev-006-automated-testing.md) for implementation details, regression simulation results and known limitations.
