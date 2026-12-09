@@ -4,7 +4,7 @@ A production-style Cloud and DevOps portfolio project demonstrating application 
 
 ## Current Release
 
-**Version:** v0.3.0
+**Version:** v0.4.0
 
 **Release:** PostgreSQL Integration and Persistent Data Storage
 
@@ -41,6 +41,17 @@ TaskFlow provides a REST API for managing tasks. The project is progressively ev
 | Psycopg | PostgreSQL database driver |
 | Bash | Operational automation |
 | Git and GitHub | Version control |
+
+### Application Reliability and Operational Readiness
+
+- Centralised application configuration using Pydantic Settings.
+- Environment-based configuration validation.
+- Separate liveness and readiness health checks.
+- Application lifecycle and HTTP request logging.
+- Unique request identifiers for troubleshooting.
+- Database failure handling with HTTP 503 responses.
+- Automated development environment preparation.
+- 33 automated unit and integration tests.
 
 ## Application Architecture
 
@@ -249,6 +260,59 @@ This release is a development milestone and is not intended for public productio
 
 TaskFlow includes an automated testing framework built with Pytest and FastAPI TestClient.
 
+## Automated Environment Setup
+
+### Prerequisites
+
+- Linux environment
+- Python 3 and Python venv support
+- PostgreSQL
+- Git
+- Existing development and testing databases with the required schema
+
+### Prepare the environment
+
+```bash
+git clone https://github.com/Azirool/taskflow-cloud-platform.git
+cd taskflow-cloud-platform
+
+./scripts/bootstrap.sh
+source .venv/bin/activate
+```
+
+Configure the database credentials in `.env` and `.env.test`.
+
+The bootstrap script creates missing configuration files from example files and preserves existing configuration contents.
+
+PostgreSQL databases, database users and schemas must be provisioned separately.
+
+### Start the application
+
+```bash
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+### Verify application health
+
+```bash
+curl http://127.0.0.1:8000/health/live
+curl http://127.0.0.1:8000/health/ready
+```
+
+### Run automated tests
+
+```bash
+python -m pytest tests/ -q
+```
+
+Expected result: 33 passing tests.
+
+### Verify database connectivity
+
+```bash
+python -m scripts.check_database
+```
+
 ### Testing Capabilities
 
 - Unit testing
@@ -287,3 +351,15 @@ python -m pytest tests/ -q
 ```
 
 See [Automated Testing Documentation](docs/dev-006-automated-testing.md) for implementation details, regression simulation results and known limitations.
+
+### v0.4.0 — Application Release Readiness
+
+- Implemented centralised application configuration.
+- Added liveness and readiness health checks.
+- Implemented application logging and request correlation.
+- Added database exception handling.
+- Automated Python environment preparation using Bash.
+- Expanded automated test coverage from 25 to 33 tests.
+- Verified database outage handling and recovery.
+
+Development release; combined practical phase assessment pending.
